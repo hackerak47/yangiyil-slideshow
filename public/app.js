@@ -411,23 +411,45 @@
     cursor = (cursor + 1) % S.photos.length;
     return p;
   }
-  function takeGreeting() {
+  /* — Tabriklar tartibi —
+     Avto: tabrik rasmlar soniga mutanosib chiqadi (har bir tabrik taxminan har bir rasm qadar),
+     lekin 5 slayddan tez-tez emas va 30 slayddan siyrak emas; bitta tabrik 4 daqiqada bir martadan ko'p takrorlanmaydi.
+     Admin Mini App'da "har N slaydda" yoki "o'chiq" ni tanlashi mumkin. Yangi tabrik baribir darhol bir marta chiqadi. */
+  const greetShownAt = new Map();
+  const GREET_COOLDOWN = 4 * 60 * 1000;
+  const greetMode = () => Number(S.settings.greetEvery) || 0;       // 0 = avto, -1 = o'chiq, N = har N slaydda
+  function greetGap() {
+    const m = greetMode();
+    if (m > 0) return m;
+    const media = S.photos.length, gs = Math.max(1, S.greetings.length);
+    return Math.max(5, Math.min(30, Math.round(media / gs)));
+  }
+  function takeGreeting(ignoreCooldown) {
     while (greetPriority.length) {
       const id = greetPriority.shift();
       const g = S.greetings.find((x) => x.id === id);
-      if (g) return Object.assign({ kind: 'greeting', isNew: true }, g);
+      if (g) { greetShownAt.set(g.id, Date.now()); return Object.assign({ kind: 'greeting', isNew: true }, g); }
     }
-    if (!S.greetings.length) return null;
-    const g = S.greetings[greetCursor % S.greetings.length];
-    greetCursor = (greetCursor + 1) % S.greetings.length;
-    return Object.assign({ kind: 'greeting' }, g);
+    const n = S.greetings.length;
+    if (!n) return null;
+    const useCooldown = !ignoreCooldown && greetMode() === 0;
+    for (let k = 0; k < n; k++) {
+      const g = S.greetings[greetCursor % n];
+      greetCursor = (greetCursor + 1) % n;
+      if (useCooldown && Date.now() - (greetShownAt.get(g.id) || 0) < GREET_COOLDOWN) continue;
+      greetShownAt.set(g.id, Date.now());
+      return Object.assign({ kind: 'greeting' }, g);
+    }
+    return null;          // hammasi yaqinda ko'rsatilgan — hozircha rasmlar davom etadi
   }
 
   async function nextItems() {
     if (forced) { const f = forced; forced = null; return f; }
-    // tabriklar: yangisi darhol, qolganlari har 3 ta slayddan keyin
-    if (greetPriority.length || (S.greetings.length && (mediaSinceGreet >= 3 || !S.photos.length))) {
-      const g = takeGreeting();
+    // tabriklar: yangisi darhol, qolganlari rasmlar soniga mutanosib (yuqoridagi izohga qarang)
+    const gOff = greetMode() === -1;
+    if (gOff) greetPriority.length = 0;
+    if (!gOff && (greetPriority.length || (S.greetings.length && (mediaSinceGreet >= greetGap() || !S.photos.length)))) {
+      const g = takeGreeting(!S.photos.length);
       if (g) { mediaSinceGreet = 0; return [g]; }
     }
     for (let tries = 0; tries < 5; tries++) {
@@ -546,7 +568,7 @@
     let videoEl = null;
     if (isGreet) {
       el.innerHTML = greetingHTML(items[0]);
-      dur = Math.max(8000, Math.min(17000, 5000 + items[0].text.length * 70));
+      dur = Math.max((S.settings.slideSeconds || 9) * 1400, Math.min(14000, 4500 + items[0].text.length * 60));
     } else {
       el.innerHTML = items.map((p, i) => cardHTML(p, i, items.length)).join('');
       el.querySelectorAll('.card').forEach((card, i) => {
@@ -626,7 +648,7 @@
     if (showLoopRunning) return;
     showLoopRunning = true;
     for (;;) {
-      if (!S.photos.length && !S.greetings.length) {
+      if (!S.photos.length && (!S.greetings.length || greetMode() === -1)) {
         $('empty').classList.remove('hidden');
         if (current) { retireCurrent([]); current = null; setPhotoBg(null); }
         await waitOrWake(3000);

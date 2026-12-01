@@ -148,6 +148,10 @@
       <div class="btns c2"><button class="btn" data-act="prev">◀ Oldingi</button><button class="btn" data-act="next">Keyingi ▶</button></div>
       <div style="height:14px"></div>
       <div class="slider"><span>⏱</span><input type="range" id="secs" min="3" max="30" step="1" value="${d.settings.slideSeconds}"><b id="secsV">${d.settings.slideSeconds} s</b></div>
+      <div style="height:12px"></div>
+      <label class="selrow"><span>💌 Tabriklar</span>
+        <select id="greetEvery">${[[0, 'Avto (tavsiya)'], [5, 'Har 5 slaydda'], [10, 'Har 10 slaydda'], [20, 'Har 20 slaydda'], [-1, 'Ko\'rsatilmasin']].map(([v, t]) => `<option value="${v}"${Number(d.settings.greetEvery || 0) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div class="hint" style="padding-bottom:0">Avto: tabriklar rasmlar soniga qarab chiqadi, bitta tabrik 4 daqiqada bir martadan ko'p takrorlanmaydi. Yangi tabrik baribir darhol bir marta chiqadi.</div>
     </div>
     <div class="card"><h3>✨ Effektlar</h3>
       <div class="btns c3">
@@ -287,6 +291,10 @@
     if (e.target.id === 'secs') $('secsV').textContent = e.target.value + ' s';
   });
   document.addEventListener('change', async (e) => {
+    if (e.target.id === 'greetEvery') {
+      try { await api('/api/app/control', { action: 'greetEvery', value: Number(e.target.value) }); haptic('ok'); toast('💌 Saqlandi'); } catch (er) { toast('⚠️ ' + er.message); }
+      return;
+    }
     if (e.target.id !== 'secs') return;
     try { await api('/api/app/control', { action: 'slideSeconds', value: Number(e.target.value) }); haptic('ok'); toast(`⏱ Har slayd ${e.target.value} soniya`); } catch (er) { toast('⚠️ ' + er.message); }
   });

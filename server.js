@@ -29,6 +29,7 @@ const DEFAULT_CONFIG = {
   port: 80,
   fallbackPort: 8080,
   slideSeconds: 9,
+  greetEvery: 0,      // tabriklar: 0 = avto, -1 = o'chiq, N = har N slaydda
   adminIds: [],
   title: 'Happy New Year',
   subtitle: 'Yangi yil muborak!',
@@ -78,7 +79,7 @@ function publicState() {
     greetings: (db.greetings || []).map(g => ({ id: g.id, text: g.text, from: g.from, date: g.date })),
     music: db.music.map(m => ({ id: m.id, url: '/media/music/' + encodeURIComponent(m.file), title: m.title, performer: m.performer, from: m.from })),
     bot: botInfo ? { username: botInfo.username, name: botInfo.first_name } : null,
-    settings: { slideSeconds: config.slideSeconds, title: config.title, subtitle: config.subtitle },
+    settings: { slideSeconds: config.slideSeconds, greetEvery: config.greetEvery || 0, title: config.title, subtitle: config.subtitle },
   };
 }
 
@@ -703,7 +704,7 @@ async function handleAppApi(req, res, url, pathname) {
         photos: db.photos.map(itemView).reverse(),
         music: db.music.map(musicView),
         greetings: (db.greetings || []).map(greetView).reverse(),
-        users, settings: { slideSeconds: config.slideSeconds },
+        users, settings: { slideSeconds: config.slideSeconds, greetEvery: config.greetEvery || 0 },
         tv: Date.now() - tvStatus.at < 20000 ? tvStatus : null,
         me: uid,
       });
@@ -733,6 +734,12 @@ async function handleAppApi(req, res, url, pathname) {
       const simple = ['next', 'prev', 'music-next', 'music-prev', 'music-pause', 'music-play', 'fireworks', 'mosaic', 'sleigh'];
       if (simple.includes(a)) { broadcast('command', { action: a }); return json(res, 200, { ok: true }); }
       if (a === 'show' || a === 'show-greeting' || a === 'music-play-id') { broadcast('command', { action: a, id }); return json(res, 200, { ok: true }); }
+      if (a === 'greetEvery') {
+        const v = Math.round(Number(body.value));
+        if (!(v === -1 || v === 0 || (v >= 3 && v <= 100))) return json(res, 400, { error: 'Noto\'g\'ri qiymat' });
+        config.greetEvery = v; saveConfig(); broadcast('update');
+        return json(res, 200, { ok: true });
+      }
       if (a === 'slideSeconds') {
         const v = Math.round(Number(body.value));
         if (!(v >= 3 && v <= 60)) return json(res, 400, { error: '3–60 soniya' });
