@@ -242,16 +242,39 @@ function reply(chatId, text, extra) {
     .catch(e => console.log('Javob yuborilmadi:', e.message));
 }
 
+// Internet bir zum uzilsa ham fayl yo'qolmasin: 4 marta, oraliqni oshirib qayta urinamiz
 async function downloadTelegramFile(fileId, destDir, preferredExt) {
+  const waits = [0, 2000, 5000, 12000];
+  let lastErr;
+  for (let i = 0; i < waits.length; i++) {
+    if (waits[i]) await new Promise(r => setTimeout(r, waits[i]));
+    try {
+      return await downloadOnce(fileId, destDir, preferredExt);
+    } catch (e) {
+      lastErr = e;
+      if (/file is too big|wrong file_id|file not found/i.test(e.message)) break;   // qayta urinish foydasiz
+      console.log(`⚠️  Fayl yuklanmadi (${i + 1}/${waits.length}): ${e.message}${i + 1 < waits.length ? ' — qayta urinaman' : ''}`);
+    }
+  }
+  throw lastErr;
+}
+async function downloadOnce(fileId, destDir, preferredExt) {
   const info = await tg('getFile', { file_id: fileId });
   if (!info.file_path) throw new Error('fayl yo\'li yo\'q');
   const ext = (path.extname(info.file_path) || preferredExt || '').toLowerCase();
   const name = Date.now() + '-' + crypto.randomBytes(4).toString('hex') + ext;
-  const r = await fetch(`${TG_BASE}/file/bot${config.botToken}/${info.file_path}`);
-  if (!r.ok) throw new Error('yuklab olishda xato ' + r.status);
-  const buf = Buffer.from(await r.arrayBuffer());
-  await fsp.writeFile(path.join(destDir, name), buf);
-  return name;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 120000);
+  try {
+    const r = await fetch(`${TG_BASE}/file/bot${config.botToken}/${info.file_path}`, { signal: ctrl.signal });
+    if (!r.ok) throw new Error('yuklab olishda xato ' + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (info.file_size && buf.length < info.file_size) throw new Error('fayl to\'liq yuklanmadi');
+    const tmp = path.join(destDir, name + '.part');
+    await fsp.writeFile(tmp, buf);
+    await fsp.rename(tmp, path.join(destDir, name));
+    return name;
+  } finally { clearTimeout(timer); }
 }
 
 function esc(s) { return String(s || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
@@ -522,7 +545,9 @@ async function handleMessage(msg) {
     if (msg.text) return await addGreeting(msg, msg.text);
   } catch (e) {
     console.log('Xabarni qayta ishlashda xato:', e.message);
-    reply(chatId, '😔 Xatolik yuz berdi, qaytadan urinib ko\'ring.');
+    reply(chatId, /fetch failed|abort|network|ECONN|ETIMEDOUT|yuklab|to\'liq/i.test(e.message)
+      ? '😔 Internet bilan muammo bo\'ldi, faylni 4 marta yuklashga urindim — bo\'lmadi. Bir daqiqadan keyin qaytadan yuboring.'
+      : '😔 Xatolik yuz berdi, qaytadan urinib ko\'ring.');
   }
 }
 
