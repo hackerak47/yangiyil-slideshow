@@ -3,11 +3,38 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  const BOOT = Date.now();
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const params = new URLSearchParams(location.search);
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ══════════════════ 0. Tezlik: avtomatik yengil rejim ══════════════════ */
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (_) {} },
+  };
+  const PERF = (() => {
+    const ua = navigator.userAgent || '';
+    const tvUA = /SmartTV|SMART-TV|Tizen|Web0S|WebOS|NetCast|HbbTV|BRAVIA|Android TV|AFT[A-Z]|CrKey|VIDAA|Hisense|Philips|Roku|Opera TV|TV Safari/i.test(ua);
+    const weakHW = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+    let lite;
+    if (params.has('lite')) lite = true;
+    else if (params.has('full')) lite = false;
+    else lite = LS.get('ny_lite') === '1' || tvUA || !!weakHW;
+    const api = {
+      lite, forced: params.has('lite') || params.has('full'), tvUA,
+      maxSide() {
+        const scr = Math.max(screen.width || 1920, screen.height || 1080) * Math.min(window.devicePixelRatio || 1, 2);
+        return api.lite ? Math.min(1920, Math.max(1280, scr)) : Math.min(2560, Math.max(1920, scr));
+      },
+      k: () => (api.lite ? 0.45 : 1),       // effektlar miqdori
+    };
+    if (lite) document.documentElement.classList.add('lite');
+    return api;
+  })();
 
   const S = {
     photos: [], music: [], greetings: [], bot: null,
@@ -22,11 +49,11 @@
   /* ══════════════════ 1. Osmon: yulduzlar + qor ══════════════════ */
   const Sky = (() => {
     const cv = $('sky'), ctx = cv.getContext('2d');
-    let W, H, stars = [], flakes = [], shooting = null, density = 1, last = performance.now(), slowFrames = 0;
+    let W, H, stars = [], flakes = [], shooting = null, density = PERF.lite ? 0.45 : 1, last = performance.now(), slowFrames = 0;
     function resize() {
       W = cv.width = innerWidth; H = cv.height = innerHeight;
       const area = W * H;
-      stars = Array.from({ length: Math.round(area / 11000) }, () => ({
+      stars = Array.from({ length: Math.round(area / (PERF.lite ? 22000 : 11000)) }, () => ({
         x: Math.random() * W, y: Math.random() * H * 0.85, r: Math.random() < 0.08 ? rand(1.4, 2.2) : rand(0.4, 1.2),
         p: Math.random() * Math.PI * 2, s: rand(0.6, 2.2),
       }));
@@ -79,7 +106,10 @@
     }
     addEventListener('resize', resize);
     resize(); requestAnimationFrame(frame);
-    return {};
+    return {
+      setDensity(d) { density = d; resize(); },
+      reset() { shooting = null; resize(); },
+    };
   })();
 
   /* ══════════════════ 2. Girlyanda ══════════════════ */
@@ -156,7 +186,7 @@
     function resize() { W = cv.width = cv2.width = innerWidth; H = cv.height = cv2.height = innerHeight; }
     addEventListener('resize', resize); resize();
     function burst(x, y, color, count) {
-      count = count || Math.round(rand(70, 110));
+      count = count || Math.round(rand(70, 110) * PERF.k());
       const c2 = pick(palette), type = Math.random();
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + rand(-0.05, 0.05);
@@ -170,7 +200,7 @@
       rockets.push({ x, y: H + 10, vx: rand(-1, 1), vy: -rand(H * 0.0105, H * 0.0145), ty: rand(H * 0.12, H * 0.45), c: pick(palette) });
     }
     function confetti(n) {
-      for (let i = 0; i < (n || 160); i++) {
+      for (let i = 0; i < Math.round((n || 160) * PERF.k()); i++) {
         parts.push({ conf: true, x: rand(0, W), y: rand(-H * 0.4, -10), vx: rand(-1.2, 1.2), vy: rand(2, 4.5), rot: rand(0, 6.28), vr: rand(-0.2, 0.2), w: rand(6, 12), h: rand(10, 18), c: pick(palette), life: 1, decay: 0.0035 });
       }
       start();
@@ -180,7 +210,7 @@
     let lastT = performance.now();
     function loop(now) {
       const k = Math.min(3, (now - lastT) / 16.7); lastT = now;
-      if (now < showUntil && now > nextLaunch) { launch(); if (Math.random() < 0.35) launch(); nextLaunch = now + rand(250, 900); }
+      if (now < showUntil && now > nextLaunch) { launch(); if (!PERF.lite && Math.random() < 0.35) launch(); nextLaunch = now + (PERF.lite ? rand(600, 1400) : rand(250, 900)); }
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
       ctx.fillRect(0, 0, W, H);
@@ -219,7 +249,7 @@
       if (parts.length || rockets.length || now < showUntil) requestAnimationFrame(loop);
       else { running = false; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); ctx2.clearRect(0, 0, W, H); }
     }
-    return { show, confetti, burst: (x, y) => { burst(x, y, pick(palette)); start(); } };
+    return { show, confetti, burst: (x, y) => { burst(x, y, pick(palette)); start(); }, clear: () => { parts.length = 0; rockets.length = 0; } };
   })();
 
   /* ══════════════════ 5. Yangi yilgacha sanoq ══════════════════ */
@@ -306,6 +336,7 @@
   let current = null;               // {el, items, shownAt}
   let wake = null, wakeTimer = null;
   let showLoopRunning = false;
+  let lastSlideAt = Date.now();
 
   const HOLLY = `<svg class="holly" viewBox="0 0 120 90"><g><path d="M58 50 C40 20 14 22 4 30 C14 32 16 40 10 46 C20 44 24 52 20 60 C30 54 40 58 42 66 C46 56 54 54 58 50Z" fill="#1f8a4c"/><path d="M58 50 C40 20 14 22 4 30" stroke="#0f5a30" stroke-width="2" fill="none"/><path d="M62 50 C78 18 104 16 116 22 C106 26 106 34 112 40 C100 40 98 48 102 56 C92 52 82 56 80 64 C76 54 68 54 62 50Z" fill="#26a35a"/><path d="M62 50 C78 18 104 16 116 22" stroke="#127038" stroke-width="2" fill="none"/></g><circle cx="52" cy="56" r="9" fill="#e31b3a"/><circle cx="66" cy="58" r="9" fill="#ff2b4a"/><circle cx="59" cy="45" r="9" fill="#d0122f"/><circle cx="49" cy="53" r="2.5" fill="#fff" opacity=".7"/><circle cx="63" cy="55" r="2.5" fill="#fff" opacity=".7"/><circle cx="56" cy="42" r="2.5" fill="#fff" opacity=".7"/></svg>`;
   const BOW = `<svg class="bow" viewBox="0 0 100 80"><path d="M50 36 C30 6 4 10 6 30 C8 46 32 46 50 36Z" fill="#e5283f"/><path d="M50 36 C70 6 96 10 94 30 C92 46 68 46 50 36Z" fill="#ff3b52"/><path d="M46 40 L30 76 L40 72 L46 80 L52 42Z" fill="#c4152b"/><path d="M54 40 L70 76 L60 72 L54 80 L48 42Z" fill="#d81d34"/><circle cx="50" cy="37" r="9" fill="#ff5468"/><path d="M14 26 C20 18 32 20 40 30" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none"/></svg>`;
@@ -327,12 +358,39 @@
       }
       const img = new Image();
       img.decoding = 'async';
-      img.onload = () => { c.ok = true; c.w = img.naturalWidth; c.h = img.naturalHeight; c.img = img; res(c); };
-      img.onerror = () => { c.ok = false; res(c); };
+      const tmo = setTimeout(() => { img.src = ''; res(c); }, 20000);   // osilib qolmasin
+      const done = (im) => { clearTimeout(tmo); c.ok = true; c.img = im; res(c); };
+      img.onload = () => {
+        c.w = img.naturalWidth; c.h = img.naturalHeight;
+        const maxSide = PERF.maxSide(), big = Math.max(c.w, c.h);
+        // Juda katta rasmni ekran o'lchamigacha kichraytiramiz — televizor xotirasi va tezligi uchun
+        if (big > maxSide * 1.15) {
+          try {
+            const k = maxSide / big, cv = document.createElement('canvas');
+            cv.width = Math.round(c.w * k); cv.height = Math.round(c.h * k);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            return cv.toBlob((b) => {
+              if (!b) return done(img);
+              const u = URL.createObjectURL(b), im2 = new Image();
+              im2.onload = () => { c.blob = u; done(im2); };
+              im2.onerror = () => { URL.revokeObjectURL(u); done(img); };
+              im2.src = u;
+            }, 'image/jpeg', 0.9);
+          } catch (_) { /* davom etamiz */ }
+        }
+        done(img);
+      };
+      img.onerror = () => { clearTimeout(tmo); c.ok = false; res(c); };
       img.src = p.url;
     });
     cache.set(p.id, c);
     return c.promise;
+  }
+  function dropCache(id) {
+    const c = cache.get(id);
+    if (c && c.blob) { const u = c.blob; setTimeout(() => URL.revokeObjectURL(u), 5000); }
+    if (c && c.el) { try { c.el.removeAttribute('src'); c.el.load(); } catch (_) {} }
+    cache.delete(id);
   }
   const isPortraitImg = (p, c) => p.kind !== 'video' && c && c.ok && c.h > c.w * 1.05;
   const stageLandscape = () => stage.clientWidth > stage.clientHeight * 1.15;
@@ -477,7 +535,7 @@
     if (old.animate) old.animate(ex.k, { duration: ex.d, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
     else old.remove();
     const keep = new Set(items.map((p) => p.id));
-    (current.items || []).forEach((p) => { if (!keep.has(p.id)) cache.delete(p.id); });
+    (current.items || []).forEach((p) => { if (!keep.has(p.id)) dropCache(p.id); });
   }
 
   function display(items) {
@@ -513,10 +571,11 @@
     }
     stage.appendChild(el);
     layout(el, items);
-    const enter = pick(ENTER);
+    const enter = pick(PERF.lite ? ENTER.filter((e) => !e.k[0].filter) : ENTER);
     if (el.animate) el.animate(enter.k, { duration: enter.d, easing: enter.e, fill: 'both' });
     retireCurrent(items);
     current = { el, items, shownAt: performance.now(), ducked: false };
+    lastSlideAt = Date.now();
     setPhotoBg(isGreet ? null : items[0].url);
 
     if (videoEl) {
@@ -741,7 +800,7 @@
       const pr = audio.play();
       if (pr && pr.catch) pr.catch((e) => { if (e && e.name === 'NotAllowedError') { unlocked = false; needUnlock(); } });
     }
-    audio.addEventListener('ended', () => { fails = 0; playTrack(index + 1); });
+    audio.addEventListener('ended', () => { fails = 0; if (window.__guardTrackEnd && window.__guardTrackEnd()) return; playTrack(index + 1); });
     audio.addEventListener('playing', () => { fails = 0; });
     audio.addEventListener('error', () => {
       if (!audio.src) return;
@@ -1046,7 +1105,7 @@
           parts.push({ x: sx, y: sy, vx: rand(-1.4, 0.2), vy: rand(-0.4, 0.7), life: 1, d: rand(0.008, 0.018), s: rand(0.8, 3.2), c: pick(COLORS), ph: Math.random() * 6 });
         }
       };
-      emit(30, 224, 3, 10); emit(150, 224, 2, 60);
+      emit(30, 224, PERF.lite ? 1 : 3, 10); if (!PERF.lite) emit(150, 224, 2, 60);
       pos.forEach((p) => { if (Math.random() < 0.35) emit(p[0] - 30, p[1] + 50, 1, 20); });
       requestAnimationFrame(step);
     }
@@ -1111,7 +1170,7 @@
       mx.fillStyle = '#000'; mx.textAlign = 'center'; mx.textBaseline = 'middle';
       mx.fillText(text, m.width / 2, m.height / 2 + fs * 0.04);
       const data = mx.getImageData(0, 0, m.width, m.height).data;
-      const cell = Math.max(9, Math.round(fs / 17));
+      const cell = Math.max(9, Math.round(fs / (PERF.lite ? 11 : 17)));
       const thumbs = imgs.map((i) => thumbOf(i, Math.min(128, cell * 2)));
       tiles = []; let n = 0;
       for (let y = cell / 2; y < m.height; y += cell) for (let x = cell / 2; x < m.width; x += cell) {
@@ -1171,6 +1230,16 @@
     // kursorni joyida saqlash
     if (curId != null) { const i = S.photos.findIndex((p) => p.id === curId); cursor = i >= 0 ? i : (S.photos.length ? cursor % S.photos.length : 0); }
     for (let i = priority.length - 1; i >= 0; i--) if (!S.photos.some((p) => p.id === priority[i])) priority.splice(i, 1);
+    if (!S.loaded) {          // tungi himoya qayta yuklagan bo'lsa — joyidan davom etamiz
+      try {
+        const st = JSON.parse(LS.get('ny_state') || 'null');
+        if (st && Date.now() - st.t < 15 * 60000 && S.photos.length) {
+          const i = S.photos.findIndex((p) => p.id === st.photoId);
+          if (i >= 0) cursor = (i + 1) % S.photos.length;
+        }
+      } catch (_) {}
+      LS.del('ny_state');
+    }
     S.loaded = true;
 
     $('titleText').textContent = S.settings.title || 'Happy New Year';
@@ -1202,7 +1271,7 @@
   /* — Televizor holatini admin oynasiga yuborish — */
   function reportStatus() {
     const it = current && current.items && current.items[0];
-    const body = { music: Music.status(), slide: it ? { kind: it.kind || 'photo', id: it.id } : null, photos: S.photos.length, greetings: S.greetings.length };
+    const body = { lite: PERF.lite, up: Math.round((Date.now() - BOOT) / 60000), music: Music.status(), slide: it ? { kind: it.kind || 'photo', id: it.id } : null, photos: S.photos.length, greetings: S.greetings.length };
     fetch('/api/tv/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
   }
   setInterval(reportStatus, 4000);
@@ -1265,6 +1334,112 @@
     es.onopen = debouncedLoad;   // qayta ulanganda holatni yangilash
   }
 
+
+  /* ══════════════════ 12. Tungi himoya va tezlik nazorati ══════════════════ */
+  const Guard = (() => {
+    const RELOAD_H = params.has('reload') ? Math.max(0.01, Number(params.get('reload')) || 3.5) : 3.5;   // soat
+    const g = { autoplayOk: false };
+    let softAt = Date.now(), dueReload = false, errors = [];
+
+    // — Kadr tezligini kuzatish: sekinlashsa avtomatik yengil rejim, butunlay qotsa — qayta yuklash —
+    let ema = 16.7, lastT = performance.now(), slowSince = 0, deadSince = 0;
+    function fpsLoop(now) {
+      const dt = now - lastT; lastT = now;
+      if (document.visibilityState === 'visible' && dt < 2000) {
+        ema = ema * 0.95 + dt * 0.05;
+        if (!PERF.lite && !PERF.forced) {
+          if (ema > 40) { slowSince = slowSince || now; if (now - slowSince > 4000) enableLite('sekin (' + Math.round(1000 / ema) + ' fps)'); }
+          else slowSince = 0;
+        }
+        if (ema > 160) { deadSince = deadSince || now; if (now - deadSince > 60000) { LS.set('ny_lite', '1'); reload('juda sekin', true); } }
+        else deadSince = 0;
+      }
+      requestAnimationFrame(fpsLoop);
+    }
+    requestAnimationFrame(fpsLoop);
+
+    function enableLite(why) {
+      if (PERF.lite) return;
+      PERF.lite = true; LS.set('ny_lite', '1');
+      document.documentElement.classList.add('lite');
+      Sky.setDensity(0.45);
+      console.log('⚡ Yengil rejim yoqildi:', why);
+    }
+
+    // — Bayram paytida va video o'ynayotganda hech narsaga tegmaymiz —
+    function busy() {
+      const d = new Date(nowMs()), m = d.getMonth(), day = d.getDate(), h = d.getHours(), mi = d.getMinutes();
+      const midnight = (m === 11 && day === 31 && h === 23 && mi >= 40) || (m === 0 && day === 1 && h === 0 && mi < 45);
+      const video = current && current.items && current.items.some((p) => p.kind === 'video');
+      return midnight || video || !$('celebrate').classList.contains('hidden') || !$('bigCount').classList.contains('hidden');
+    }
+    // — Yumshoq tozalash: sahifani qayta yuklamay xotirani bo'shatadi, musiqa uzilmaydi —
+    function softReset() {
+      const keep = new Set((current && current.items || []).map((p) => p.id));
+      const pk = peek(); if (pk) keep.add(pk.id);
+      [...cache.keys()].forEach((id) => { if (!keep.has(id)) dropCache(id); });
+      [...stage.children].forEach((el) => { if (!current || el !== current.el) el.remove(); });
+      const bg = $('photoBg'); while (bg.children.length > 1) bg.firstChild.remove();
+      FX.clear(); Sky.reset();
+      if (history.length > 10) history.splice(0, history.length - 10);
+      errors = [];
+      softAt = Date.now();
+      console.log('🧹 Tungi himoya: xotira tozalandi');
+    }
+    // — To'liq qayta yuklash: faqat musiqa uzilmaydigan bo'lsa yoki boshqa iloj qolmasa —
+    function canHardReload() {
+      const m = Music.status();
+      return !m.unlocked || g.autoplayOk || m.paused;
+    }
+    function reload(why, force) {
+      if (busy() && !force) return false;
+      if (!force && !canHardReload()) return false;
+      try {
+        const it = current && current.items && current.items[0];
+        LS.set('ny_state', JSON.stringify({ t: Date.now(), photoId: it && it.kind !== 'greeting' ? it.id : null, why }));
+      } catch (_) {}
+      console.log('🔄 Tungi himoya: sahifa yangilanmoqda —', why);
+      location.reload();
+      return true;
+    }
+    // qo'shiq tugaganda — qayta yuklash uchun eng qulay payt
+    window.__guardTrackEnd = () => (dueReload && !busy() && g.autoplayOk ? reload('rejali (qo\'shiqlar orasida)') : false);
+
+    setInterval(() => {
+      const now = Date.now();
+      // 1) har 40 daqiqada yumshoq tozalash
+      if (now - softAt > 40 * 60000 && !busy()) softReset();
+      // 2) brauzer xotirasi to'lib borsa (Chrome) — darhol tozalash
+      const pm = performance.memory;
+      if (pm && pm.jsHeapSizeLimit && pm.usedJSHeapSize / pm.jsHeapSizeLimit > 0.7 && now - softAt > 60000 && !busy()) {
+        softReset();
+        if (pm.usedJSHeapSize / pm.jsHeapSizeLimit > 0.85) dueReload = true;
+      }
+      // 3) har ~3.5 soatda to'liq yangilanish (musiqa uzilmaydigan paytda)
+      if (now - BOOT > RELOAD_H * 3600000) dueReload = true;
+      if (dueReload && !busy()) {
+        const m = Music.status();
+        if (!m.unlocked || m.paused || (g.autoplayOk && m.mode !== 'track')) reload('rejali');
+        // musiqa yangrayotgan bo'lsa — qo'shiq tugashini kutamiz (__guardTrackEnd), avtoplay bo'lmasa faqat yumshoq tozalash
+        else if (!g.autoplayOk && now - softAt > 10 * 60000) { softReset(); dueReload = false; }
+      }
+      // 4) slayd-shou osilib qolsa — turtki, keyin qayta yuklash
+      const expected = ((S.settings.slideSeconds || 9) * 1.35 + 40) * 1000;
+      if ((S.photos.length || S.greetings.length) && !busy() && now - lastSlideAt > expected) {
+        wakeUp(0);
+        if (now - lastSlideAt > expected + 90000) reload('slayd-shou osilib qoldi', canHardReload());
+      }
+    }, 30000);
+
+    // 5) ketma-ket ko'p xatolik — qayta yuklash
+    window.addEventListener('error', () => {
+      const now = Date.now();
+      errors.push(now); errors = errors.filter((t) => now - t < 300000);
+      if (errors.length > 25) reload('ko\'p xatolik', canHardReload());
+    });
+    return g;
+  })();
+
   /* ══════════════════ Ishga tushirish ══════════════════ */
   (async function init() {
     buildGarland();
@@ -1275,6 +1450,7 @@
     setInterval(loadState, 20000);
     showLoop();
     const ok = params.has('nostart') ? true : await Music.tryAutostart();
+    Guard.autoplayOk = ok && !params.has('nostart');
     if (!ok) needUnlock();
   })();
 })();

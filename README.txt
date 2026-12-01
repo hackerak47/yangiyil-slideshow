@@ -117,6 +117,23 @@ EKRAN IMKONIYATLARI
   Yarim tun sinovi: manzil oxiriga  ?midnight=15  qo'shing (15 soniyadan keyin "yangi yil" bo'ladi)
 
 
+⚡ TEZLIK VA TUNGI HIMOYA
+-------------------------
+  * Avtomatik yengil rejim: televizor kuchsiz bo'lsa (yoki ekran sekinlashsa), og'ir effektlar
+    (xiralik, soyalar) o'zi o'chadi, qor/salyut kamayadi. Dizayn deyarli o'zgarmaydi.
+    Qaror eslab qolinadi. Majburan:  http://IP/?lite  (yengil)   http://IP/?full  (to'liq)
+  * Juda katta rasmlar ekran o'lchamigacha kichraytirib ko'rsatiladi — xotira tejaladi.
+  * Tungi himoya:
+      - har 40 daqiqada xotira sahifani yangilamay tozalanadi (musiqa uzilmaydi)
+      - ~3.5 soatda bir sahifa to'liq yangilanadi, lekin faqat musiqa uzilmaydigan paytda;
+        rasmlar joyidan davom etadi
+      - slayd-shou osilib qolsa yoki ekran butunlay qotsa — o'zi tiklanadi
+      - 23:40–00:45 (yarim tun) va video o'ynayotganda hech narsaga tegmaydi
+  * Mini App'dagi "Televizor" kartochkasida rejim (⚡/✨) va qancha vaqtdan beri ishlayotgani ko'rinadi.
+  * Maslahat: Chrome'ni  --autoplay-policy=no-user-gesture-required  bayrog'i bilan ochsangiz,
+    to'liq yangilanishdan keyin ham musiqa o'zi davom etadi.
+
+
 MUAMMOLAR
 ----------
   * "80-port band" deb yozsa — server avtomatik 8080 portda ishlaydi, manzil http://192.168.x.x:8080 bo'ladi.

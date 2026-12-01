@@ -496,3 +496,18 @@ body.has-qr #stage { left: calc(2.2vw + var(--u) * 26); right: calc(2.2vw + var(
 @media (prefers-reduced-motion: reduce) {
   .aurora, .frame-inner::after { animation: none; }
 }
+
+/* ═══════════════ ⚡ Yengil rejim (kuchsiz televizorlar uchun) ═══════════════
+   Dizayn deyarli o'zgarmaydi — faqat eng og'ir effektlar (xiralik, soyalar) o'chadi */
+html.lite .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(14, 22, 60, .88); }
+html.lite .aurora, html.lite #photoBg { display: none; }
+html.lite .title span, html.lite .year, html.lite .cel-title, html.lite .cel-year { filter: none; animation: none; background-position: 30% 50%; }
+html.lite .sparkle, html.lite .subtitle, html.lite .cd-unit b { text-shadow: none; }
+html.lite #sleigh, html.lite #mosaicCv, html.lite #snowdrift, html.lite #santa svg, html.lite #tree svg,
+html.lite .holly, html.lite .bow, html.lite .card.round .frame::before { filter: none; }
+html.lite .frame-inner::after { display: none; }
+html.lite #garland .bulb { animation: none; }
+html.lite .frame { box-shadow: 0 0 0 1px rgba(255, 240, 200, .4), 0 8px 24px rgba(0, 0, 0, .5); }
+html.lite .badge-video { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 16, 40, .85); }
+html.lite .moon { box-shadow: 0 0 30px rgba(255, 240, 180, .4); }
+html.lite .greet-card { box-shadow: inset 0 0 0 4px #f5cf6e, 0 10px 30px rgba(0, 0, 0, .55); }

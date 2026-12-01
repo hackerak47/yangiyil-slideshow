@@ -136,7 +136,8 @@
     <div class="card">
       <h3>📺 Televizor <span class="tv" style="margin-left:auto"><span class="dot${tv ? ' on' : ''}"></span>${tv ? 'onlayn' : 'oflayn'}</span></h3>
       <div class="np"><div class="np-art${paused ? ' paused' : ''}"><i>🎶</i></div>
-        <div style="min-width:0;flex:1"><div class="np-title">${npTitle}</div><div class="np-sub">${npSub}</div></div></div>
+        <div style="min-width:0;flex:1"><div class="np-title">${npTitle}</div><div class="np-sub">${npSub}</div>
+        ${tv ? `<div class="np-sub">${tv.lite ? '⚡ Yengil rejim' : '✨ To\'liq rejim'} · ${tv.up >= 60 ? Math.floor(tv.up / 60) + ' soat ' : ''}${tv.up % 60} daq ishlayapti</div>` : ''}</div></div>
       <div class="player">
         <button class="btn" data-act="music-prev" aria-label="Oldingi qo'shiq">⏮</button>
         <button class="btn primary" data-act="${paused ? 'music-play' : 'music-pause'}" aria-label="Ijro/pauza">${paused ? '▶' : '⏸'}</button>
