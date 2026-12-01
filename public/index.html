@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060b24">
+<title>Happy New Year ✨ Yangi yil muborak!</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@500;700;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ═══ FON ═══ -->
+<div id="bg">
+  <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
+</div>
+<div id="photoBg"></div>
+<div class="moon"></div>
+<canvas id="sky"></canvas>
+
+<!-- ═══ Girlyanda ═══ -->
+<svg id="garland" aria-hidden="true"></svg>
+
+<!-- ═══ Sarlavha ═══ -->
+<header id="header">
+  <div class="title-row">
+    <span class="sparkle s1">✦</span>
+    <h1 class="title"><span id="titleText">Happy New Year</span></h1>
+    <span class="year year-inline" id="yearInline">2027</span>
+    <span class="sparkle s2">✦</span>
+  </div>
+  <div class="year-row">
+    <span class="line"></span>
+    <span id="yearText" class="year">2027</span>
+    <span class="line"></span>
+  </div>
+  <div id="subtitle" class="subtitle">Yangi yil muborak!</div>
+</header>
+
+<!-- ═══ Countdown ═══ -->
+<div id="countdown" class="glass corner-card">
+  <div class="cd-label" id="cdLabel">Yangi yilgacha</div>
+  <div class="cd-digits" id="cdDigits">
+    <div class="cd-unit"><b id="cdD">00</b><i>kun</i></div>
+    <div class="cd-unit"><b id="cdH">00</b><i>soat</i></div>
+    <div class="cd-unit"><b id="cdM">00</b><i>daqiqa</i></div>
+    <div class="cd-unit"><b id="cdS">00</b><i>soniya</i></div>
+  </div>
+</div>
+
+<!-- ═══ Hozir yangramoqda ═══ -->
+<div id="nowPlaying" class="glass corner-card">
+  <canvas id="viz" width="120" height="40"></canvas>
+  <div class="np-text">
+    <div class="np-label">♪ Hozir yangramoqda</div>
+    <div class="np-title"><span id="npTitle">Jingle Bells — kuy qutichasi</span></div>
+  </div>
+</div>
+
+<!-- ═══ Botga kirish QR kodi ═══ -->
+<div id="qrCard" class="hidden">
+  <div class="qr-ribbon">📸 Rasm · 💌 Tabrik</div>
+  <div class="qr-box"><svg id="qrSvg" shape-rendering="crispEdges"></svg></div>
+  <div class="qr-sub">Telefon kamerasini qarating</div>
+  <div class="qr-user" id="qrUser"></div>
+</div>
+
+<!-- ═══ Slayd-shou ═══ -->
+<main id="stage"></main>
+
+<!-- Bo'sh holat -->
+<div id="empty" class="hidden">
+  <div class="empty-card glass">
+    <div class="empty-icon">📸</div>
+    <h2>Bayram suratlarini kutyapmiz!</h2>
+    <p>Oila va do'stlar bilan rasmga tushing va<br>Telegram botga yuboring — rasm shu yerda chiqadi ✨</p>
+    <div class="empty-bot" id="emptyBot"></div>
+  </div>
+</div>
+
+<!-- ═══ Pastki qism: qor uyumi, Santa, archa ═══ -->
+<svg id="snowdrift" viewBox="0 0 1600 120" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="driftG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0ff"/>
+    </linearGradient>
+  </defs>
+  <path d="M0,70 C120,30 240,40 360,62 C480,84 560,40 700,46 C840,52 900,86 1040,70 C1180,54 1260,26 1400,44 C1500,57 1560,60 1600,52 L1600,120 L0,120 Z" fill="url(#driftG)" opacity=".95"/>
+  <path d="M0,92 C160,70 300,96 460,88 C620,80 760,100 920,92 C1080,84 1240,104 1400,94 C1500,88 1560,90 1600,86 L1600,120 L0,120 Z" fill="#e8f0ff"/>
+</svg>
+
+<div id="hint" class="glass">
+  <svg class="tg-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#2AABEE"/><path d="M5.4 11.8l11.6-4.5c.5-.2 1 .1.8.9l-2 9.3c-.1.6-.6.8-1.1.5l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.3-.1l-7 4.4-3-.9c-.6-.2-.6-.6.3-.9z" fill="#fff"/></svg>
+  <span id="hintText">Rasm va musiqangizni botga yuboring</span>
+</div>
+
+<!-- Santa (original chizilgan) -->
+<div id="santa" aria-hidden="true">
+<svg viewBox="0 0 220 280">
+  <defs>
+    <radialGradient id="faceG" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#ffe0cc"/><stop offset="1" stop-color="#f5b896"/></radialGradient>
+    <linearGradient id="redG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b3b"/><stop offset=".6" stop-color="#d90f22"/><stop offset="1" stop-color="#9e0616"/></linearGradient>
+    <linearGradient id="sackG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a0703f"/><stop offset="1" stop-color="#6b4423"/></linearGradient>
+    <radialGradient id="furG" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe8f5"/></radialGradient>
+  </defs>
+  <!-- sovg'a qopi -->
+  <g class="sack">
+    <path d="M150 170 C190 150 214 190 208 236 C204 266 160 272 140 262 C120 250 118 196 150 170Z" fill="url(#sackG)"/>
+    <path d="M146 176 C156 162 170 160 178 166" stroke="#4a2e15" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="160" y="140" width="30" height="26" rx="3" fill="#2bb673" transform="rotate(12 175 153)"/>
+    <rect x="172" y="138" width="6" height="28" fill="#ffd34d" transform="rotate(12 175 153)"/>
+    <rect x="138" y="150" width="24" height="22" rx="3" fill="#3a7bff" transform="rotate(-14 150 161)"/>
+    <rect x="147" y="149" width="5" height="24" fill="#fff" transform="rotate(-14 150 161)"/>
+  </g>
+  <!-- tana -->
+  <path d="M52 178 C50 140 70 122 110 122 C150 122 168 142 166 180 L172 246 C150 258 70 258 46 246 Z" fill="url(#redG)"/>
+  <!-- etaklar mo'ynasi -->
+  <path d="M42 240 C70 256 148 256 176 240 C180 252 176 264 170 266 C140 276 78 276 48 266 C40 262 38 250 42 240Z" fill="url(#furG)"/>
+  <rect x="104" y="128" width="12" height="114" fill="url(#furG)"/>
+  <!-- kamar -->
+  <rect x="48" y="200" width="122" height="16" rx="3" fill="#1d1d24"/>
+  <rect x="98" y="196" width="24" height="24" rx="4" fill="none" stroke="#ffcf3e" stroke-width="5"/>
+  <!-- etiklar -->
+  <path d="M62 266 h36 v8 c0 4-4 6-8 6 h-34 c-6 0-8-8 0-10 z" fill="#1d1d24"/>
+  <path d="M122 266 h36 c8 2 6 10 0 10 h-34 c-4 0-8-2-8-6 z" fill="#1d1d24"/>
+  <!-- chap qo'l -->
+  <path d="M56 150 C34 168 30 196 40 214" stroke="url(#redG)" stroke-width="22" fill="none" stroke-linecap="round"/>
+  <circle cx="42" cy="218" r="12" fill="#f4f4f4"/>
+  <!-- silkitayotgan o'ng qo'l -->
+  <g class="wave-arm">
+    <path d="M160 146 C182 132 192 110 190 86" stroke="url(#redG)" stroke-width="22" fill="none" stroke-linecap="round"/>
+    <path d="M178 96 C186 92 196 92 202 96" stroke="url(#furG)" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <g transform="translate(190 72)">
+      <ellipse cx="0" cy="0" rx="13" ry="15" fill="#f4f4f4"/>
+      <ellipse cx="-12" cy="4" rx="5" ry="8" fill="#f4f4f4" transform="rotate(-30 -12 4)"/>
+    </g>
+  </g>
+  <!-- bosh -->
+  <circle cx="110" cy="92" r="36" fill="url(#faceG)"/>
+  <!-- soqol -->
+  <path d="M72 92 C66 118 78 150 110 162 C142 150 154 118 148 92 C140 108 128 112 110 112 C92 112 80 108 72 92Z" fill="url(#furG)"/>
+  <circle cx="80" cy="118" r="10" fill="#fff"/><circle cx="140" cy="118" r="10" fill="#fff"/>
+  <circle cx="92" cy="140" r="11" fill="#fff"/><circle cx="128" cy="140" r="11" fill="#fff"/>
+  <circle cx="110" cy="152" r="11" fill="#f2f6fc"/>
+  <!-- mo'ylov -->
+  <path d="M110 106 C100 98 84 100 78 110 C88 108 98 114 110 110 C122 114 132 108 142 110 C136 100 120 98 110 106Z" fill="#fff" stroke="#e3ebf5" stroke-width="1"/>
+  <!-- burun, yonoqlar -->
+  <circle cx="110" cy="98" r="7" fill="#f08a7a"/>
+  <circle cx="88" cy="96" r="7" fill="#ff8f8f" opacity=".45"/><circle cx="132" cy="96" r="7" fill="#ff8f8f" opacity=".45"/>
+  <!-- ko'zlar (kulib turgan) -->
+  <path d="M92 84 q6 -7 12 0" stroke="#3b2418" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M116 84 q6 -7 12 0" stroke="#3b2418" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <!-- qoshlar -->
+  <path d="M88 74 q8 -6 18 -2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M114 72 q10 -4 18 2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- qalpoq -->
+  <path d="M74 70 C78 34 112 20 140 30 C160 38 174 56 178 76 C170 66 160 60 150 60 C140 58 120 60 74 70Z" fill="url(#redG)"/>
+  <path d="M70 72 C96 58 126 56 150 62 C154 64 154 74 150 76 C126 70 98 72 72 84 C66 82 66 74 70 72Z" fill="url(#furG)"/>
+  <circle class="pompom" cx="180" cy="80" r="11" fill="url(#furG)"/>
+</svg>
+</div>
+
+<!-- Archa (original chizilgan) -->
+<div id="tree" aria-hidden="true">
+<svg viewBox="0 -24 200 324">
+  <defs>
+    <linearGradient id="treeG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d5a3a"/><stop offset=".5" stop-color="#1b8a57"/><stop offset="1" stop-color="#0a4a30"/></linearGradient>
+    <radialGradient id="starG"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd84a"/><stop offset="1" stop-color="#ffb300"/></radialGradient>
+  </defs>
+  <rect x="88" y="250" width="24" height="30" fill="#6b3f1f"/>
+  <path d="M100 30 L150 110 L128 110 L170 180 L140 180 L190 258 L10 258 L60 180 L30 180 L72 110 L50 110 Z" fill="url(#treeG)"/>
+  <path d="M100 30 L150 110 L128 110 L170 180 L140 180 L190 258 L100 258 Z" fill="#000" opacity=".12"/>
+  <!-- girlyanda iplari -->
+  <path d="M62 104 Q100 124 140 100" stroke="#ffd84a" stroke-width="2.5" fill="none" opacity=".8"/>
+  <path d="M42 176 Q100 200 160 172" stroke="#ffd84a" stroke-width="2.5" fill="none" opacity=".8"/>
+  <path d="M24 248 Q100 274 178 244" stroke="#ffd84a" stroke-width="2.5" fill="none" opacity=".8"/>
+  <g class="ornaments">
+    <circle cx="80" cy="112" r="7" fill="#ff3b5c"/><circle cx="120" cy="110" r="7" fill="#3ab0ff"/>
+    <circle cx="100" cy="82" r="6" fill="#ffd84a"/><circle cx="62" cy="184" r="8" fill="#ffd84a"/>
+    <circle cx="100" cy="190" r="8" fill="#ff3b5c"/><circle cx="140" cy="182" r="8" fill="#b06bff"/>
+    <circle cx="50" cy="252" r="9" fill="#3ab0ff"/><circle cx="86" cy="262" r="9" fill="#ffd84a"/>
+    <circle cx="124" cy="262" r="9" fill="#ff3b5c"/><circle cx="160" cy="250" r="9" fill="#2bd67b"/>
+    <circle cx="82" cy="150" r="6" fill="#2bd67b"/><circle cx="122" cy="148" r="6" fill="#ff8a3b"/>
+    <circle cx="68" cy="222" r="7" fill="#ff8a3b"/><circle cx="134" cy="222" r="7" fill="#3ab0ff"/>
+  </g>
+  <g class="tree-star" transform="translate(100 28)">
+    <circle r="24" fill="#fff3a0" opacity=".25" class="star-glow"/>
+    <path d="M0,-22 L6,-7 L22,-7 L9,3 L14,19 L0,9 L-14,19 L-9,3 L-22,-7 L-6,-7 Z" fill="url(#starG)" stroke="#fff3b0" stroke-width="1.5"/>
+  </g>
+  <!-- sovg'alar -->
+  <rect x="20" y="262" width="44" height="34" rx="3" fill="#e2263e"/><rect x="38" y="262" width="8" height="34" fill="#ffd84a"/><rect x="20" y="274" width="44" height="7" fill="#ffd84a"/>
+  <rect x="134" y="256" width="50" height="40" rx="3" fill="#2a6cf0"/><rect x="155" y="256" width="8" height="40" fill="#fff"/><rect x="134" y="271" width="50" height="7" fill="#fff"/>
+  <rect x="104" y="272" width="32" height="24" rx="3" fill="#2bb673"/><rect x="116" y="272" width="7" height="24" fill="#ff3b5c"/>
+</svg>
+</div>
+
+<!-- Uchib o'tadigan chana (app.js chizadi) -->
+<div id="sleigh" aria-hidden="true"></div>
+
+<!-- Yangi rasm bildirishnomasi -->
+<div id="toast" class="glass"><span class="toast-ico">✨</span><span id="toastText"></span></div>
+
+<!-- Yarim tundagi katta tabrik -->
+<div id="bigCount" class="hidden"><span id="bigCountNum">10</span></div>
+<div id="celebrate" class="hidden">
+  <canvas id="mosaicCv"></canvas>
+  <div class="cel-inner">
+    <div class="cel-title">Happy New Year</div>
+    <div class="cel-year" id="celYear">2027</div>
+    <div class="cel-sub" id="celSub">Yangi yilingiz muborak bo'lsin! 🎉</div>
+  </div>
+</div>
+<canvas id="fx"></canvas>
+
+<!-- Boshlash oynasi (brauzer musiqani avtomatik yoqishga ruxsat bermasa) -->
+<div id="startOverlay" class="hidden">
+  <div class="start-card glass">
+    <div class="start-gift">🎁</div>
+    <h2>Bayram ekrani tayyor!</h2>
+    <p>Musiqa bilan boshlash uchun pultdagi <b>OK</b> tugmasini bosing<br>yoki ekranga bosing</p>
+    <button id="startBtn" autofocus>▶&nbsp; Boshlash</button>
+  </div>
+</div>
+<div id="soundChip" class="glass hidden">🔇 Ovozni yoqish uchun <b>OK</b> bosing</div>
+
+<script src="/qr.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

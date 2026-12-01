@@ -1,0 +1,11 @@
+{
+  "botToken": "",
+  "port": 80,
+  "fallbackPort": 8080,
+  "slideSeconds": 9,
+  "adminIds": [],
+  "title": "Happy New Year",
+  "subtitle": "Yangi yil muborak!",
+  "tunnel": true,
+  "publicUrl": ""
+}
