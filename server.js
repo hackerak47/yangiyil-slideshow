@@ -764,6 +764,10 @@ async function announceApp() {
   try {
     await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: '🎄 Boshqaruv', web_app: { url: appUrl() } } });
     console.log('📱 Mini App tugmasi botga qo\'yildi: ' + appUrl());
+    // Telegram eski tugmani eslab qolishi mumkin — adminlarga yangi tugmani yuboramiz
+    for (const id of config.adminIds) {
+      reply(id, '🔄 Boshqaruv oynasi yangilandi. Shu tugma orqali oching:', { reply_markup: { inline_keyboard: [[{ text: '🎄 Boshqaruvni ochish', web_app: { url: appUrl() } }]] } });
+    }
   } catch (e) { console.log('Mini App tugmasini qo\'yib bo\'lmadi:', e.message); }
 }
 function startTunnel(port) {
@@ -771,20 +775,33 @@ function startTunnel(port) {
   const { spawn } = require('child_process');
   const local = path.join(ROOT, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
   const bin = fs.existsSync(local) ? local : 'cloudflared';
-  let child;
+  // http2 — ba'zi provayderlar QUIC (UDP) ni to'sadi, shunda tunnel ulanmay qoladi (Error 1033)
+  const protocol = config.tunnelProtocol || 'http2';
+  let child, pendingUrl = '', connected = false;
   try {
-    child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://localhost:${port}`], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    child = spawn(bin, ['tunnel', '--no-autoupdate', '--protocol', protocol, '--url', `http://localhost:${port}`], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   } catch (e) { child = null; }
   if (!child) return console.log('ℹ️  cloudflared topilmadi — Mini App ishlamaydi (start.bat uni avtomatik yuklab oladi).');
+  console.log('🌐 HTTPS tunnel ochilmoqda...');
   const onData = (d) => {
-    const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(d.toString());
-    if (m && m[0] !== publicUrl) {
-      publicUrl = m[0];
-      console.log('🌐 HTTPS manzil: ' + publicUrl);
+    const text = d.toString();
+    const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(text);
+    if (m) pendingUrl = m[0];
+    // Manzilni faqat tunnel haqiqatan ulangandan keyin e'lon qilamiz
+    if (/Registered tunnel connection|Connection [a-f0-9-]+ registered/i.test(text) && pendingUrl && !connected) {
+      connected = true;
+      publicUrl = pendingUrl;
+      console.log('🌐 HTTPS manzil ulandi: ' + publicUrl);
       announceApp();
+    }
+    if (/failed to dial|Unable to establish connection|ERR .*quic/i.test(text) && !connected) {
+      console.log('⚠️  Tunnel ulanishida muammo: ' + text.trim().split('\n')[0].slice(0, 160));
     }
   };
   child.stdout.on('data', onData); child.stderr.on('data', onData);
+  setTimeout(() => {      // ulanish xabari kelmasa ham, 40 soniyadan keyin manzilni sinab ko'ramiz
+    if (!connected && pendingUrl) { connected = true; publicUrl = pendingUrl; console.log('🌐 HTTPS manzil (tekshirilmagan): ' + publicUrl); announceApp(); }
+  }, 40000);
   child.on('error', () => console.log('ℹ️  cloudflared topilmadi — Mini App ishlamaydi. start.bat ni qayta ishga tushiring (u cloudflared.exe ni yuklab oladi).'));
   child.on('exit', (code) => {
     if (code === null) return;
@@ -792,7 +809,10 @@ function startTunnel(port) {
     publicUrl = '';
     setTimeout(() => startTunnel(port), 15000);
   });
-  process.on('exit', () => { try { child.kill(); } catch (_) {} });
+  const kill = () => { try { child.kill(); } catch (_) {} };
+  process.on('exit', kill);
+  process.on('SIGINT', () => { kill(); process.exit(0); });
+  process.on('SIGHUP', () => { kill(); process.exit(0); });
 }
 
 
