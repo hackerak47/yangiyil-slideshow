@@ -203,7 +203,7 @@ function listen(port, isFallback) {
     console.error('Server xatosi:', err.message);
     process.exit(1);
   });
-  server.listen(port, '0.0.0.0', () => {
+  server.listen(port, () => {      // IPv4 + IPv6 (localhost ham, 127.0.0.1 ham ishlaydi)
     const suffix = port === 80 ? '' : ':' + port;
     console.log('\n🎄 ═══════════════════════════════════════════════════════');
     console.log('   YANGI YIL SLAYD-SHOU ishga tushdi!');
@@ -802,6 +802,7 @@ async function announceApp() {
     }
   } catch (e) { console.log('Mini App tugmasini qo\'yib bo\'lmadi:', e.message); }
 }
+let tunnelFails = 0;
 function startTunnel(port) {
   if (config.publicUrl || config.tunnel === false || process.env.NO_TUNNEL) { if (publicUrl) announceApp(); return; }
   const { spawn } = require('child_process');
@@ -817,11 +818,15 @@ function startTunnel(port) {
   console.log('🌐 HTTPS tunnel ochilmoqda...');
   const onData = (d) => {
     const text = d.toString();
-    const m = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/.exec(text);
+    // Faqat haqiqiy tunnel manzili (api.trycloudflare.com — Cloudflare'ning xizmat manzili, u emas!)
+    const m = /https:\/\/(?!api\.)[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com/.exec(text);
     if (m) pendingUrl = m[0];
+    if (/failed to (request|create) quick Tunnel|429 Too Many Requests|error code: 1015/i.test(text)) {
+      console.log('⚠️  Cloudflare yangi tunnel bermadi (ko\'p urinish yoki tarmoq xatosi). Biroz kutib qayta urinaman...');
+    }
     // Manzilni faqat tunnel haqiqatan ulangandan keyin e'lon qilamiz
     if (/Registered tunnel connection|Connection [a-f0-9-]+ registered/i.test(text) && pendingUrl && !connected) {
-      connected = true;
+      connected = true; tunnelFails = 0;
       publicUrl = pendingUrl;
       console.log('🌐 HTTPS manzil ulandi: ' + publicUrl);
       announceApp();
@@ -837,9 +842,12 @@ function startTunnel(port) {
   child.on('error', () => console.log('ℹ️  cloudflared topilmadi — Mini App ishlamaydi. start.bat ni qayta ishga tushiring (u cloudflared.exe ni yuklab oladi).'));
   child.on('exit', (code) => {
     if (code === null) return;
-    console.log('Tunnel to\'xtadi, 15 soniyadan keyin qayta ulanadi...');
+    // har safar kutish vaqtini oshiramiz: 15 s → 30 s → 1 daq → … → 5 daq (Cloudflare cheklovidan qochish uchun)
+    tunnelFails++;
+    const wait = Math.min(300, 15 * Math.pow(2, tunnelFails - 1));
+    console.log(`Tunnel to'xtadi, ${wait} soniyadan keyin qayta ulanadi...`);
     publicUrl = '';
-    setTimeout(() => startTunnel(port), 15000);
+    setTimeout(() => startTunnel(port), wait * 1000);
   });
   const kill = () => { try { child.kill(); } catch (_) {} };
   process.on('exit', kill);
